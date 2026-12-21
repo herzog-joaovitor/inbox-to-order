@@ -1,0 +1,375 @@
+[
+ {
+  "sku": "LAT-001",
+  "name": "Leite integral 1L",
+  "price_cents": 549,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "CX"
+ },
+ {
+  "sku": "LAT-002",
+  "name": "Leite desnatado 1L",
+  "price_cents": 559,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "CX"
+ },
+ {
+  "sku": "LAT-003",
+  "name": "Leite condensado 395g",
+  "price_cents": 689,
+  "units": {
+   "UN": 1,
+   "CX": 27
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LAT-004",
+  "name": "Creme de leite 200g",
+  "price_cents": 359,
+  "units": {
+   "UN": 1,
+   "CX": 27
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LAT-005",
+  "name": "Creme de leite 1L",
+  "price_cents": 2190,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LAT-006",
+  "name": "Manteiga com sal 500g",
+  "price_cents": 2690,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LAT-007",
+  "name": "Manteiga sem sal 500g",
+  "price_cents": 2690,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LAT-008",
+  "name": "Queijo mussarela peça",
+  "price_cents": 3890,
+  "units": {
+   "KG": 1
+  },
+  "default_unit": "KG"
+ },
+ {
+  "sku": "LAT-009",
+  "name": "Queijo prato peça",
+  "price_cents": 4190,
+  "units": {
+   "KG": 1
+  },
+  "default_unit": "KG"
+ },
+ {
+  "sku": "FRI-001",
+  "name": "Presunto cozido peça",
+  "price_cents": 2790,
+  "units": {
+   "KG": 1
+  },
+  "default_unit": "KG"
+ },
+ {
+  "sku": "FRI-002",
+  "name": "Bacon em manta",
+  "price_cents": 3490,
+  "units": {
+   "KG": 1
+  },
+  "default_unit": "KG"
+ },
+ {
+  "sku": "FRI-003",
+  "name": "Linguiça calabresa",
+  "price_cents": 2590,
+  "units": {
+   "KG": 1
+  },
+  "default_unit": "KG"
+ },
+ {
+  "sku": "GRA-001",
+  "name": "Arroz branco 5kg",
+  "price_cents": 2790,
+  "units": {
+   "UN": 1,
+   "FD": 6
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-002",
+  "name": "Arroz parboilizado 5kg",
+  "price_cents": 2890,
+  "units": {
+   "UN": 1,
+   "FD": 6
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-003",
+  "name": "Feijão preto 1kg",
+  "price_cents": 849,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-004",
+  "name": "Feijão carioca 1kg",
+  "price_cents": 799,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-005",
+  "name": "Farinha de trigo 1kg",
+  "price_cents": 569,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-006",
+  "name": "Farinha de trigo 25kg",
+  "price_cents": 9990,
+  "units": {
+   "UN": 1
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-007",
+  "name": "Açúcar refinado 1kg",
+  "price_cents": 489,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "FD"
+ },
+ {
+  "sku": "GRA-008",
+  "name": "Açúcar cristal 5kg",
+  "price_cents": 2190,
+  "units": {
+   "UN": 1,
+   "FD": 6
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-009",
+  "name": "Sal refinado 1kg",
+  "price_cents": 299,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-010",
+  "name": "Macarrão espaguete 500g",
+  "price_cents": 429,
+  "units": {
+   "UN": 1,
+   "CX": 20
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "GRA-011",
+  "name": "Macarrão penne 500g",
+  "price_cents": 449,
+  "units": {
+   "UN": 1,
+   "CX": 20
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "OLE-001",
+  "name": "Óleo de soja 900ml",
+  "price_cents": 799,
+  "units": {
+   "UN": 1,
+   "CX": 20
+  },
+  "default_unit": "CX"
+ },
+ {
+  "sku": "OLE-002",
+  "name": "Azeite extravirgem 500ml",
+  "price_cents": 3990,
+  "units": {
+   "UN": 1,
+   "CX": 12
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "MOL-001",
+  "name": "Molho de tomate 340g",
+  "price_cents": 249,
+  "units": {
+   "UN": 1,
+   "CX": 24
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "MOL-002",
+  "name": "Extrato de tomate 2kg",
+  "price_cents": 2490,
+  "units": {
+   "UN": 1,
+   "CX": 6
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "MOL-003",
+  "name": "Maionese 3kg",
+  "price_cents": 3290,
+  "units": {
+   "UN": 1,
+   "CX": 4
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "MOL-004",
+  "name": "Ketchup 3kg",
+  "price_cents": 2990,
+  "units": {
+   "UN": 1,
+   "CX": 4
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "BEB-001",
+  "name": "Café torrado e moído 500g",
+  "price_cents": 1890,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "BEB-002",
+  "name": "Água mineral sem gás 500ml",
+  "price_cents": 129,
+  "units": {
+   "UN": 1,
+   "FD": 12
+  },
+  "default_unit": "FD"
+ },
+ {
+  "sku": "BEB-003",
+  "name": "Água mineral com gás 500ml",
+  "price_cents": 149,
+  "units": {
+   "UN": 1,
+   "FD": 12
+  },
+  "default_unit": "FD"
+ },
+ {
+  "sku": "LIM-001",
+  "name": "Detergente neutro 500ml",
+  "price_cents": 249,
+  "units": {
+   "UN": 1,
+   "CX": 24
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LIM-002",
+  "name": "Detergente neutro 5L",
+  "price_cents": 1890,
+  "units": {
+   "UN": 1,
+   "CX": 4
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LIM-003",
+  "name": "Água sanitária 5L",
+  "price_cents": 1490,
+  "units": {
+   "UN": 1,
+   "CX": 4
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LIM-004",
+  "name": "Papel toalha interfolhado 1000 folhas",
+  "price_cents": 1590,
+  "units": {
+   "UN": 1,
+   "FD": 10
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LIM-005",
+  "name": "Guardanapo 22x20cm",
+  "price_cents": 890,
+  "units": {
+   "UN": 1,
+   "CX": 20
+  },
+  "default_unit": "UN"
+ },
+ {
+  "sku": "LIM-006",
+  "name": "Saco de lixo 100L",
+  "price_cents": 3990,
+  "units": {
+   "UN": 1
+  },
+  "default_unit": "UN"
+ }
+]

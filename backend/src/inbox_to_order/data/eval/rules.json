@@ -1,0 +1,73 @@
+{
+  "extractor": "rules",
+  "model": null,
+  "effort": null,
+  "date": "2026-12-21",
+  "split": "test",
+  "orders": 61,
+  "orders_correct": 38,
+  "lines_wanted": 229,
+  "lines_proposed": 229,
+  "lines_correct": 208,
+  "auto_approved": 16,
+  "wrong_auto_approved": 2,
+  "failed": 0,
+  "cost_per_order_usd": 0.0,
+  "median_seconds": 0.0001224899999670015,
+  "by_kind": {
+    "email": {
+      "orders": 10,
+      "orders_correct": 6,
+      "lines_wanted": 44,
+      "lines_proposed": 45,
+      "lines_correct": 39,
+      "auto_approved": 1,
+      "wrong_auto_approved": 0
+    },
+    "handwritten": {
+      "orders": 11,
+      "orders_correct": 5,
+      "lines_wanted": 15,
+      "lines_proposed": 16,
+      "lines_correct": 13,
+      "auto_approved": 2,
+      "wrong_auto_approved": 2
+    },
+    "list": {
+      "orders": 10,
+      "orders_correct": 7,
+      "lines_wanted": 42,
+      "lines_proposed": 42,
+      "lines_correct": 38,
+      "auto_approved": 3,
+      "wrong_auto_approved": 0
+    },
+    "pdf": {
+      "orders": 10,
+      "orders_correct": 7,
+      "lines_wanted": 43,
+      "lines_proposed": 41,
+      "lines_correct": 40,
+      "auto_approved": 3,
+      "wrong_auto_approved": 0
+    },
+    "sentence": {
+      "orders": 10,
+      "orders_correct": 3,
+      "lines_wanted": 43,
+      "lines_proposed": 43,
+      "lines_correct": 36,
+      "auto_approved": 2,
+      "wrong_auto_approved": 0
+    },
+    "table": {
+      "orders": 10,
+      "orders_correct": 10,
+      "lines_wanted": 42,
+      "lines_proposed": 42,
+      "lines_correct": 42,
+      "auto_approved": 5,
+      "wrong_auto_approved": 0
+    }
+  }
+}

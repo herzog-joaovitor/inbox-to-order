@@ -1,0 +1,46 @@
+# The database, API and worker for local use: docker compose up --build
+# To read orders with Claude: ITO_EXTRACTOR=claude ANTHROPIC_API_KEY=... docker compose up --build
+x-backend: &backend
+  build: backend
+  environment:
+    ITO_DATABASE_URL: postgresql+psycopg://ito:ito@db:5432/inbox_to_order
+    ITO_ERP_URL: http://api:8000/erp/orders
+    ITO_EXTRACTOR: ${ITO_EXTRACTOR:-rules}
+    ITO_DAILY_BUDGET_USD: ${ITO_DAILY_BUDGET_USD:-1.0}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ito
+      POSTGRES_PASSWORD: ito
+      POSTGRES_DB: inbox_to_order
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U ito -d inbox_to_order
+      interval: 2s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command: inbox-to-order work
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:

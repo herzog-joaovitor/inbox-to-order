@@ -1,0 +1,86 @@
+[
+ {
+  "code": "C001",
+  "name": "Padaria Pão da Serra",
+  "contacts": [
+   "compras@paodaserra.example"
+  ]
+ },
+ {
+  "code": "C002",
+  "name": "Restaurante Maré Cheia",
+  "contacts": [
+   "pedidos@marecheia.example"
+  ]
+ },
+ {
+  "code": "C003",
+  "name": "Pizzaria Forno Velho",
+  "contacts": [
+   "+55 27 90000-0103"
+  ]
+ },
+ {
+  "code": "C004",
+  "name": "Lanchonete do Parque",
+  "contacts": [
+   "+55 27 90000-0104"
+  ]
+ },
+ {
+  "code": "C005",
+  "name": "Hotel Vista da Baía",
+  "contacts": [
+   "suprimentos@vistadabaia.example"
+  ]
+ },
+ {
+  "code": "C006",
+  "name": "Cantina da Nonna Rosa",
+  "contacts": [
+   "+55 27 90000-0106"
+  ]
+ },
+ {
+  "code": "C007",
+  "name": "Café Grão Novo",
+  "contacts": [
+   "ola@graonovo.example"
+  ]
+ },
+ {
+  "code": "C008",
+  "name": "Buffet Festa & Sabor",
+  "contacts": [
+   "compras@festaesabor.example"
+  ]
+ },
+ {
+  "code": "C009",
+  "name": "Churrascaria Boi na Brasa",
+  "contacts": [
+   "+55 27 90000-0109"
+  ]
+ },
+ {
+  "code": "C010",
+  "name": "Escola Pequeno Navegante",
+  "contacts": [
+   "cozinha@pequenonavegante.example"
+  ]
+ },
+ {
+  "code": "C011",
+  "name": "Mercadinho São Bento",
+  "contacts": [
+   "+55 27 90000-0111"
+  ]
+ },
+ {
+  "code": "C012",
+  "name": "Confeitaria Doce Encanto",
+  "contacts": [
+   "+55 27 90000-0112"
+  ]
+ }
+]

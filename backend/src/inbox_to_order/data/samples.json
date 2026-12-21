@@ -1,0 +1,30 @@
+[
+ {
+  "id": "whatsapp",
+  "sender": "+55 27 90000-0104",
+  "text": "oi bom dia\nme ve 2 cx de oleo de soja 900ml\n6 maionese 3kg\n4 fd agua sem gas\npra sexta pfv",
+  "label": "tidy",
+  "as_pdf": false
+ },
+ {
+  "id": "correction",
+  "sender": "+55 27 90000-0103",
+  "text": "Bom dia! Manda 10 kg de mussarela e 5 kg de calabresa.\nAliás, mussarela pode mandar 15 kg, sábado foi puxado",
+  "label": "correction",
+  "as_pdf": false
+ },
+ {
+  "id": "ambiguous",
+  "sender": "compras@paodaserra.example",
+  "text": "Bom dia,\n\n5 caixas de leite 1L\n3 fardos de farinha de trigo 5kg\n4 un manteiga sem sal 500g\n\nObrigada,\nPadaria Pão da Serra",
+  "label": "ambiguous",
+  "as_pdf": false
+ },
+ {
+  "id": "pdf",
+  "sender": "suprimentos@vistadabaia.example",
+  "text": "PEDIDO DE COMPRA 7781\nHotel Vista da Baía\n\nProduto | Qtd | Un\nPapel toalha interfolhado | 4 | FD\nÁgua sanitária 5L | 6 | UN\nCafé torrado e moído 500g | 3 | FD\nGuardanapo 22x20cm | 2 | CX",
+  "label": "pdf",
+  "as_pdf": true
+ }
+]
