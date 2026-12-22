@@ -1,4 +1,7 @@
-# Deploying at no cost
+# Deployment
+
+The [demo](https://inbox-to-order.pages.dev) runs on free plans: the web app and AI on Cloudflare, and
+the rest on any server with Docker.
 
 ```mermaid
 flowchart LR
@@ -12,31 +15,80 @@ flowchart LR
     K --> M[Workers AI]
 ```
 
-The server opens no ports and needs no domain or certificate: a `cloudflared` container connects out to
-Cloudflare, and only the gateway Worker can use that connection. So the project can share a server
-with others without either knowing.
+The server opens no ports for this project and needs no domain or certificate: a `cloudflared`
+container connects out to Cloudflare, and the gateway Worker reaches the API through that connection.
+So the project can share a server with others without either knowing.
 
-- **Web app:** Cloudflare Pages builds `frontend/` on every push to `main`. Its `functions/` folder
-  passes `/api` to the gateway through a service binding named `GATEWAY`.
-- **Gateway:** [`gateway/`](../gateway), a small Worker with no public address. It adds the visitor's
-  address, which the API needs for its limits. It reaches the API through Workers VPC, which is free
-  while in beta.
-- **API, worker and database:** Docker Compose, in this folder.
-- **AI:** Workers AI, held to half of its free daily allowance.
+- [Setting up the server](#setting-up-the-server)
+- [Operating it](#operating-it)
+- [Tokens](#tokens)
+- [Troubleshooting](#troubleshooting)
+- [Setting up Cloudflare from scratch](#setting-up-cloudflare-from-scratch)
 
-## The server
+## Setting up the server
 
-It needs Docker, and about 1 GB of memory and 3 GB of disk to spare.
+It needs Docker with Compose, about 1 GB of memory and 3 GB of disk to spare, and permission to send
+UDP to port 7844, which the tunnel uses.
 
 ```bash
 git clone https://github.com/herzog-joaovitor/inbox-to-order.git
-./inbox-to-order/deploy/setup.sh     # asks for the settings in .env.example, then starts and checks
+./inbox-to-order/deploy/setup.sh
 ```
 
-The tunnel uses QUIC, so the server must be able to send UDP to port 7844.
+The script asks for the Cloudflare account id and [two tokens](#tokens), makes up a database password,
+saves them all in `deploy/.env`, starts everything, and waits until the website can reach the server.
+Running it again is safe: it only asks for what is missing.
 
-To update: `git pull && docker compose up -d --build`. To remove it: `docker compose down --volumes`.
+## Operating it
 
-## The gateway
+Run these in `deploy/`:
 
-Only when `gateway/` changes: `cd gateway && npx wrangler deploy`.
+| Task                  | Command                                          |
+| --------------------- | ------------------------------------------------ |
+| See what is running   | `docker compose ps`                              |
+| Follow the logs       | `docker compose logs -f api worker tunnel`       |
+| Update the backend    | `git pull && docker compose up -d --build`       |
+| Stop it               | `docker compose stop`                            |
+| Remove it and **all its data** | `docker compose down --volumes`         |
+
+- After a crash or a server restart, everything starts again by itself.
+- Database migrations run on every update, before the API and worker start.
+- The **web app** updates itself: Cloudflare Pages builds `frontend/` on every push to `main`.
+- The **gateway** is deployed by hand, only when `gateway/` changes: `cd gateway && npx wrangler deploy`.
+- There is nothing to back up. Orders are deleted after 24 hours, and the tokens can be replaced.
+
+## Tokens
+
+`deploy/.env` is the only place they are kept. Git ignores it, and only the user who ran the script can
+read it.
+
+| Setting                 | Where to get it                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | Cloudflare dashboard > Manage Account > Account API Tokens. It needs only Workers AI. Shown once. |
+| `TUNNEL_TOKEN`          | Cloudflare dashboard > Networking > Tunnels > `inbox-to-order` > Tunnel token          |
+
+To replace one, delete its line from `.env` and run `./setup.sh` again. Leave `DB_PASSWORD` as it is:
+Postgres only reads it when the database is first created.
+
+## Troubleshooting
+
+| Symptom                                        | Likely cause and fix                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| The site says it can't reach the server        | See `docker compose ps`, then `docker compose logs tunnel`. It should say `Registered tunnel connection`. |
+| The tunnel keeps trying to connect             | The server's firewall blocks outgoing UDP on port 7844.                   |
+| The tunnel says its token is invalid           | Replace `TUNNEL_TOKEN`.                                                   |
+| Every order says the AI is unavailable         | See `docker compose logs worker`. `HTTP 401` or `403` means the API token is wrong; no error means the day's allowance is used up, until midnight UTC. |
+| The API can't log in to the database           | `DB_PASSWORD` changed after the database was created. Put the old one back. |
+
+## Setting up Cloudflare from scratch
+
+Only for hosting your own copy. The ids and addresses in this repository belong to the demo.
+
+1. **Tunnel.** Create one under Networking > Tunnels. Its token goes on the server.
+2. **VPC service.** Create an HTTP service in Workers VPC that uses the tunnel, with the host name
+   `api.inbox-to-order.internal` and port 8000. Workers VPC is in beta, and free for now.
+3. **Gateway.** Put the service's id in `gateway/wrangler.jsonc`, then `cd gateway && npx wrangler deploy`.
+4. **Pages.** Create a project from the repository with the root directory `frontend`, the build command
+   `npm run build`, the output directory `dist` and the variable `NODE_VERSION=22`. Add a service
+   binding named `GATEWAY` to the gateway Worker, then deploy again.
+5. **Setup script.** Change the site's address at the end of `setup.sh` to yours.
