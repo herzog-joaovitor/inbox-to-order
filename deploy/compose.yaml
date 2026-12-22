@@ -1,14 +1,14 @@
-# Runs beside FaceMatch on the same server, behind FaceMatch's Caddy. See README.md here.
-name: inbox-to-order # both projects have a deploy/ folder, which would otherwise be both names
+# Self-contained: it opens no ports and shares nothing with whatever else the server runs.
+# See README.md here.
+name: inbox-to-order
 
 x-backend: &backend
   build: ../backend
   image: inbox-to-order
   restart: unless-stopped
-  environment: &environment
+  environment:
     ITO_DATABASE_URL: postgresql+psycopg://ito:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/inbox_to_order
-    ITO_ERP_URL: http://ito-api:8000/erp/orders
-    ITO_CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+    ITO_ERP_URL: http://api:8000/erp/orders
     ITO_EXTRACTOR: ai
     ITO_CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}
     ITO_CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:?set CLOUDFLARE_API_TOKEN}
@@ -34,14 +34,11 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
-  # Not "api": FaceMatch's Caddy finds its own API by that name on the shared network.
-  ito-api:
+  api:
     <<: *backend
-    environment:
-      <<: *environment
-      # Only Caddy can reach this port, so its X-Forwarded-For can be trusted for the rate limit.
-      FORWARDED_ALLOW_IPS: "*"
-    networks: [default, caddy]
+    networks:
+      default:
+        aliases: [api.inbox-to-order.internal] # the name the tunnel asks for
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -51,10 +48,14 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
-networks:
-  caddy:
-    external: true
-    name: ${CADDY_NETWORK:-deploy_default}
+  # Connects out to Cloudflare, which is how the web app reaches the API.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN}
+    depends_on: [api]
 
 volumes:
   db:

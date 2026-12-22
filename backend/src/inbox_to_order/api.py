@@ -14,7 +14,6 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf.errors import PyPdfError
 from sqlalchemy import select
@@ -132,7 +131,9 @@ def create_order(
     file: UploadFile | None = None,
 ) -> OrderSummary:
     settings = get_settings()
-    if not request.app.state.limiter.allow(request.client.host if request.client else ""):
+    # Set by the gateway, the only way in once deployed. Without it, everyone counts as one address.
+    address = request.headers.get("X-Client-Address", "")
+    if not request.app.state.limiter.allow(address):
         raise HTTPException(429, "Too many orders from this address. Try again in an hour.")
     body = body.replace("\r\n", "\n")  # browsers send forms with Windows line endings
     if len(body) > settings.max_text_chars:
@@ -273,12 +274,6 @@ def apply(db: Session, order: Order, reviewed: OrderIn) -> None:
 def create_app() -> FastAPI:
     app = FastAPI(title="Inbox to Order")
     app.state.limiter = RateLimiter(get_settings().orders_per_hour)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=get_settings().cors_origins.split(","),
-        allow_methods=["GET", "POST"],
-        allow_headers=["*"],
-    )
     app.include_router(router)
     app.include_router(erp.router)
     return app

@@ -75,8 +75,6 @@ export interface Reviewed {
   lines: { source_text: string; sku: string; quantity: number; unit: string }[]
 }
 
-const BASE = import.meta.env.VITE_API_URL ?? ''
-
 export class ApiError extends Error {
   readonly status: number
   constructor(status: number, path: string) {
@@ -94,7 +92,7 @@ function visitor() {
 
 async function send(path: string, init?: RequestInit) {
   const headers = { ...init?.headers, 'X-Visitor': visitor() }
-  const response = await fetch(`${BASE}/api${path}`, { ...init, headers })
+  const response = await fetch(`/api${path}`, { ...init, headers })
   if (!response.ok) throw new ApiError(response.status, path)
   return response
 }

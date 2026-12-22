@@ -1,39 +1,46 @@
 # Deploying at no cost
 
-- **API, worker and database:** Docker Compose on the Oracle Cloud Always Free server that already runs
-  [FaceMatch](https://github.com/herzog-joaovitor/FaceMatch), behind its Caddy.
-- **Web app:** Cloudflare Pages, built from `frontend/` on every push to `main`.
-- **AI:** Cloudflare Workers AI, held to half of its free daily allowance.
+```mermaid
+flowchart LR
+    B[Browser] --> P[Cloudflare Pages<br>web app and /api]
+    P --> G[Gateway Worker]
+    G -->|private tunnel| A[API]
+    subgraph Any server with Docker
+        A --- D[(Postgres)]
+        K[Worker] --- D
+    end
+    K --> M[Workers AI]
+```
 
-## First time
+The server opens no ports and needs no domain or certificate: a `cloudflared` container connects out to
+Cloudflare, and only the gateway Worker can use that connection. So the project can share a server
+with others without either knowing.
 
-On the server, with this repository cloned next to `FaceMatch`:
+- **Web app:** Cloudflare Pages builds `frontend/` on every push to `main`. Its `functions/` folder
+  passes `/api` to the gateway through a service binding named `GATEWAY`.
+- **Gateway:** [`gateway/`](../gateway), a small Worker with no public address. It adds the visitor's
+  address, which the API needs for its limits. It reaches the API through Workers VPC, which is free
+  while in beta.
+- **API, worker and database:** Docker Compose, in this folder.
+- **AI:** Workers AI, held to half of its free daily allowance.
+
+## The server
+
+It needs Docker, and about 1 GB of memory and 3 GB of disk to spare.
 
 ```bash
-free -h && df -h /                # needs about 1 GB of memory and 3 GB of disk to spare
+git clone https://github.com/herzog-joaovitor/inbox-to-order.git
 cd inbox-to-order/deploy
 cp .env.example .env && nano .env
 docker compose up -d --build
-docker compose exec ito-api python -c "import urllib.request as u; print(u.urlopen('http://localhost:8000/api/health').read())"
+docker compose logs tunnel              # should say "Registered tunnel connection"
+curl https://inbox-to-order.pages.dev/api/health
 ```
 
-Then let Caddy serve it. This restarts Caddy, so FaceMatch is away for a few seconds:
+The tunnel uses QUIC, so the server must be able to send UDP to port 7844.
 
-```bash
-cd ../../FaceMatch/deploy
-cp ../../inbox-to-order/deploy/facematch.override.yaml compose.override.yaml
-docker compose up -d caddy
-curl https://orders.64-181-171-239.sslip.io/api/health
-curl https://api.64-181-171-239.sslip.io/api/health       # FaceMatch still answers
-```
+To update: `git pull && docker compose up -d --build`. To remove it: `docker compose down --volumes`.
 
-To undo it: `rm compose.override.yaml && docker compose up -d caddy`.
+## The gateway
 
-If `docker network ls` shows FaceMatch's network under a name other than `deploy_default`, set
-`CADDY_NETWORK` in `.env`.
-
-## Updating
-
-```bash
-cd inbox-to-order && git pull && cd deploy && docker compose up -d --build
-```
+Only when `gateway/` changes: `cd gateway && npx wrangler deploy`.

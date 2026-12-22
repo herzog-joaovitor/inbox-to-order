@@ -39,11 +39,15 @@ export function App() {
     }
   }, [catalog])
 
+  useEffect(() => void refresh(), [refresh])
+
+  // Orders only change by themselves while being read or sent, so an idle page asks for nothing.
+  const waiting = offline || orders?.some((o) => o.status === 'received' || o.status === 'approved')
   useEffect(() => {
-    void refresh()
-    const timer = setInterval(refresh, 4000)
+    if (!waiting) return
+    const timer = setInterval(() => { if (!document.hidden) void refresh() }, 4000)
     return () => clearInterval(timer)
-  }, [refresh])
+  }, [waiting, refresh])
 
   const customerName = (order: OrderSummary) =>
     catalog?.customers.find((c) => c.code === order.customer_code)?.name ?? order.sender

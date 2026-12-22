@@ -237,6 +237,7 @@ def test_too_many_orders_from_one_address(client):
     client.app.state.limiter = RateLimiter(1)
     submit(client, CLEAN)
     assert client.post("/api/orders", data=CLEAN).status_code == 429
+    submit(client, CLEAN, headers={"X-Client-Address": "192.0.2.1"})
 
 
 def test_rate_limiter_by_network_and_time():

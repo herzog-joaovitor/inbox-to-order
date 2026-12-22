@@ -9,7 +9,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ITO_", env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://ito:ito@localhost:5432/inbox_to_order"
-    cors_origins: str = "http://localhost:5173"
 
     # "ai" runs an open model on Cloudflare Workers AI and needs the two settings below it.
     extractor: Literal["rules", "ai"] = "rules"

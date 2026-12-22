@@ -1,6 +1,0 @@
-# Copy to FaceMatch/deploy/compose.override.yaml: Docker Compose adds it to compose.yaml by itself.
-services:
-  caddy:
-    volumes:
-      - ../../inbox-to-order/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./Caddyfile:/etc/caddy/facematch.caddy:ro
