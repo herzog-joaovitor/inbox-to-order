@@ -1,5 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
-import { api, type Sample } from './api'
+import { api, ApiError, type Sample } from './api'
 import { useText } from './i18n'
 
 export function Compose({ onSent }: { onSent: () => void }) {
@@ -8,7 +8,7 @@ export function Compose({ onSent }: { onSent: () => void }) {
   const [sender, setSender] = useState('')
   const [body, setBody] = useState('')
   const [file, setFile] = useState<File | null>(null)
-  const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle')
+  const [state, setState] = useState<'idle' | 'sending' | 'error' | 'tooMany'>('idle')
 
   useEffect(() => {
     api.samples().then(setSamples, () => {})
@@ -38,8 +38,8 @@ export function Compose({ onSent }: { onSent: () => void }) {
       const order = await api.submit(sender, body, file)
       onSent()
       location.hash = `#/orders/${order.id}`
-    } catch {
-      setState('error')
+    } catch (error) {
+      setState(error instanceof ApiError && error.status === 429 ? 'tooMany' : 'error')
     }
   }
 
@@ -70,6 +70,8 @@ export function Compose({ onSent }: { onSent: () => void }) {
         </button>
       </div>
       {state === 'error' && <p className="error" role="alert">{t.sendFailed}</p>}
+      {state === 'tooMany' && <p className="error" role="alert">{t.tooMany}</p>}
+      <p className="quiet">{t.privacy}</p>
     </form>
   )
 }

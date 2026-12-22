@@ -1,13 +1,13 @@
 # The database, API and worker for local use: docker compose up --build
-# To read orders with Claude: ITO_EXTRACTOR=claude ANTHROPIC_API_KEY=... docker compose up --build
+# To read orders with AI, put ITO_EXTRACTOR=ai and the two Cloudflare settings in a .env file here.
 x-backend: &backend
   build: backend
   environment:
     ITO_DATABASE_URL: postgresql+psycopg://ito:ito@db:5432/inbox_to_order
     ITO_ERP_URL: http://api:8000/erp/orders
     ITO_EXTRACTOR: ${ITO_EXTRACTOR:-rules}
-    ITO_DAILY_BUDGET_USD: ${ITO_DAILY_BUDGET_USD:-1.0}
-    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ITO_CLOUDFLARE_ACCOUNT_ID: ${ITO_CLOUDFLARE_ACCOUNT_ID:-}
+    ITO_CLOUDFLARE_API_TOKEN: ${ITO_CLOUDFLARE_API_TOKEN:-}
 
 services:
   db:

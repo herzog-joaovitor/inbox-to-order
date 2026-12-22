@@ -8,6 +8,8 @@ const pt = {
   samplesTitle: 'Ou comece com um exemplo',
   sender: 'Remetente (e-mail ou telefone)', message: 'Mensagem', attach: 'Anexar PDF', send: 'Ler pedido',
   sending: 'Enviando…', sendFailed: 'Não foi possível enviar. Confira a mensagem e tente de novo.',
+  tooMany: 'Muitos pedidos enviados desta rede. Tente de novo em uma hora.',
+  privacy: 'Demonstração: use dados inventados. Só este navegador vê seus pedidos, apagados após 24 horas.',
   offline: 'Sem conexão com o servidor. Tentando de novo…',
   empty: 'Nenhum pedido ainda.', loading: 'Carregando…',
   original: 'Mensagem original', openPdf: 'Abrir PDF', order: 'Pedido', customer: 'Cliente',
@@ -35,7 +37,7 @@ const pt = {
     date_past: 'A data de entrega já passou', po_not_in_source: 'O número do pedido não está na mensagem',
     no_lines: 'Nenhum item encontrado', duplicate_product: 'O mesmo produto aparece mais de uma vez',
     unread_numbers: 'Há números na mensagem que não entraram no pedido', extractor_doubt: 'Há uma dúvida sobre a mensagem',
-    over_budget: 'Limite diário de IA atingido: lido por regras', line_not_in_source: 'Trecho não encontrado na mensagem',
+    ai_unavailable: 'IA indisponível agora: lido por regras simples', line_not_in_source: 'Trecho não encontrado na mensagem',
     product_unknown: 'Produto não reconhecido', product_ambiguous: 'Serve para mais de um produto',
     quantity_missing: 'Sem quantidade', quantity_not_in_source: 'Quantidade não está na mensagem',
     unit_not_sold: 'Produto não vendido nesta unidade', large_line: 'Valor muito alto', quantity_not_whole: 'Quantidade quebrada',
@@ -43,11 +45,11 @@ const pt = {
   resultsIntro: 'Cada leitor recebe os mesmos pedidos de teste, com resposta conhecida e fora dos usados para ajustar o sistema.',
   headline: 'pedidos errados aprovados sem revisão', ofAuto: (n: number) => `entre ${n} aprovados automaticamente`,
   correct: 'Pedidos 100% corretos', linesCorrect: 'Itens corretos', automatic: 'Sem precisar de uma pessoa',
-  cost: 'Custo por pedido', time: 'Tempo por pedido', byKind: 'Pedidos corretos por tipo', measured: 'Medido em',
+  time: 'Tempo por pedido', byKind: 'Pedidos corretos por tipo', measured: 'Medido em',
   kinds: {
     list: 'Lista', sentence: 'Texto corrido', email: 'E-mail', table: 'Tabela', pdf: 'PDF', handwritten: 'Casos difíceis',
   } as Record<string, string>,
-  noClaude: 'O Claude ainda não foi medido: por enquanto, só a leitura por regras tem resultado.',
+  noAi: 'A leitura por IA ainda não foi medida: por enquanto, só as regras têm resultado.',
   synthetic: 'Os pedidos de teste, clientes e produtos são inventados.', rulesName: 'Regras (sem IA)',
 }
 
@@ -57,6 +59,8 @@ const en: typeof pt = {
   samplesTitle: 'Or start with an example',
   sender: 'Sender (email or phone)', message: 'Message', attach: 'Attach PDF', send: 'Read order',
   sending: 'Sending…', sendFailed: "Couldn't send it. Check the message and try again.",
+  tooMany: 'Too many orders sent from this network. Try again in an hour.',
+  privacy: 'Demo: use made-up data. Only this browser can see your orders, which are deleted after 24 hours.',
   offline: "Can't reach the server. Trying again…",
   empty: 'No orders yet.', loading: 'Loading…',
   original: 'Original message', openPdf: 'Open PDF', order: 'Order', customer: 'Customer',
@@ -82,7 +86,7 @@ const en: typeof pt = {
     date_past: 'The delivery date has passed', po_not_in_source: "The order number isn't in the message",
     no_lines: 'No items found', duplicate_product: 'The same product appears more than once',
     unread_numbers: "Some numbers in the message aren't in the order", extractor_doubt: 'Something in the message is unclear',
-    over_budget: 'Daily AI limit reached: read by rules', line_not_in_source: 'Text not found in the message',
+    ai_unavailable: 'AI unavailable right now: read by simple rules', line_not_in_source: 'Text not found in the message',
     product_unknown: 'Product not recognised', product_ambiguous: 'Fits more than one product',
     quantity_missing: 'No quantity', quantity_not_in_source: "Quantity isn't in the message",
     unit_not_sold: 'Not sold in this unit', large_line: 'Unusually high value', quantity_not_whole: 'Not a whole quantity',
@@ -90,11 +94,11 @@ const en: typeof pt = {
   resultsIntro: 'Every reader gets the same test orders, with known answers, kept apart from those used to tune the system.',
   headline: 'wrong orders approved without review', ofAuto: (n) => `out of ${n} approved automatically`,
   correct: 'Orders fully correct', linesCorrect: 'Items correct', automatic: 'No person needed',
-  cost: 'Cost per order', time: 'Time per order', byKind: 'Correct orders by type', measured: 'Measured on',
+  time: 'Time per order', byKind: 'Correct orders by type', measured: 'Measured on',
   kinds: {
     list: 'List', sentence: 'Running text', email: 'Email', table: 'Table', pdf: 'PDF', handwritten: 'Hard cases',
   },
-  noClaude: "Claude hasn't been measured yet: for now only the rules have a result.",
+  noAi: "Reading with AI hasn't been measured yet: for now only the rules have a result.",
   synthetic: 'The test orders, customers and products are made up.', rulesName: 'Rules (no AI)',
 }
 

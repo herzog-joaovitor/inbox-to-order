@@ -31,7 +31,7 @@ export interface Order extends OrderSummary {
   error: string | null
   lines: Line[]
   corrections: { field: string; before: string | null; after: string | null }[]
-  extractions: { model: string; cost_usd: number; seconds: number }[]
+  extractions: { model: string; neurons: number; seconds: number }[]
 }
 
 export interface Product {
@@ -60,10 +60,10 @@ export interface Score {
   wrong_auto_approved: number
 }
 export interface EvalReport extends Score {
-  extractor: 'rules' | 'claude'
+  extractor: 'rules' | 'ai'
   model: string | null
   date: string
-  cost_per_order_usd: number
+  neurons_per_order: number
   median_seconds: number | null
   by_kind: Record<string, Score>
 }
@@ -77,11 +77,29 @@ export interface Reviewed {
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}/api${path}`, init)
-  if (!response.ok) throw new Error(`${response.status} ${path}`)
-  return response.json()
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number, path: string) {
+    super(`${status} ${path}`)
+    this.status = status
+  }
 }
+
+/** A random id kept in this browser. The server shows an order only to the visitor who sent it. */
+function visitor() {
+  const id = localStorage.getItem('visitor') ?? crypto.randomUUID()
+  localStorage.setItem('visitor', id)
+  return id
+}
+
+async function send(path: string, init?: RequestInit) {
+  const headers = { ...init?.headers, 'X-Visitor': visitor() }
+  const response = await fetch(`${BASE}/api${path}`, { ...init, headers })
+  if (!response.ok) throw new ApiError(response.status, path)
+  return response
+}
+
+const request = async <T>(path: string, init?: RequestInit): Promise<T> => (await send(path, init)).json()
 
 export const api = {
   catalog: () => request<Catalog>('/catalog'),
@@ -89,7 +107,7 @@ export const api = {
   results: () => request<EvalReport[]>('/eval'),
   orders: () => request<OrderSummary[]>('/orders'),
   order: (id: number) => request<Order>(`/orders/${id}`),
-  documentUrl: (id: number) => `${BASE}/api/orders/${id}/document`,
+  document: async (id: number) => (await send(`/orders/${id}/document`)).blob(),
   submit: (sender: string, body: string, file: File | null) => {
     const form = new FormData()
     form.set('sender', sender)

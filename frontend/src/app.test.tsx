@@ -46,5 +46,8 @@ test('a doubtful product must be chosen before approving', async () => {
   fireEvent.click(approve)
   await waitFor(() => expect(screen.getByText(TEXT.pt.status.exported)).toBeInTheDocument())
   const sent = JSON.parse(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body as string)
+  const ids = fetch.mock.calls.map(([, init]) => (init!.headers as Record<string, string>)['X-Visitor'])
+  expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
+  expect(new Set(ids).size).toBe(1) // every request comes from the same visitor
   expect(sent.lines).toEqual([{ source_text: '2 cx leite', sku: 'B', quantity: 2, unit: 'KG' }])
 })

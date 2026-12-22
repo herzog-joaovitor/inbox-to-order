@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react'
 import { api, type Catalog, type Line, type Order } from './api'
+import { modelName } from './model'
 import { segments } from './highlight'
 import { useLang, useText } from './i18n'
 
+async function openPdf(id: number) {
+  const tab = window.open('', '_blank') // before the download, or browsers block it as a pop-up
+  try {
+    const url = URL.createObjectURL(await api.document(id))
+    if (tab) tab.location.href = url
+  } catch {
+    tab?.close()
+  }
+}
+
 export function Review({ id, catalog, onChange }: { id: number; catalog: Catalog; onChange: () => void }) {
   const t = useText()
-  const lang = useLang()
   const [order, setOrder] = useState<Order>()
   const [active, setActive] = useState<number | null>(null)
 
@@ -21,15 +31,13 @@ export function Review({ id, catalog, onChange }: { id: number; catalog: Catalog
 
   if (!order) return <p className="quiet">{t.loading}</p>
   const run = order.extractions.at(-1)
-  const money = (usd: number) =>
-    usd.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
 
   return (
     <div className="review">
       <section aria-label={t.original}>
         <div className="heading">
           <h2>{t.original}</h2>
-          {order.has_pdf && <a href={api.documentUrl(id)} target="_blank" rel="noreferrer">{t.openPdf}</a>}
+          {order.has_pdf && <button type="button" className="link" onClick={() => void openPdf(id)}>{t.openPdf}</button>}
         </div>
         <div className="paper">
           <p className="from">{order.sender}</p>
@@ -46,7 +54,7 @@ export function Review({ id, catalog, onChange }: { id: number; catalog: Catalog
         </div>
         {run && (
           <p className="quiet">
-            {t.readBy} {run.model === 'rules' ? t.rules : `${run.model} · ${money(run.cost_usd)} · ${run.seconds.toFixed(1)} s`}
+            {t.readBy} {run.model === 'rules' ? t.rules : `${modelName(run.model)} · ${run.seconds.toFixed(1)} s`}
           </p>
         )}
       </section>

@@ -31,6 +31,8 @@ button.primary { background: var(--green); color: #fff; font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #0e2c25; }
 button:disabled { opacity: .5; cursor: default; }
 button.icon { border-color: transparent; padding: .3rem .6rem; font-size: 1.1rem; line-height: 1; }
+button.link { padding: 0; border: 0; text-decoration: underline; }
+button.link:hover:not(:disabled) { background: none; }
 :focus-visible { outline: 3px solid #2b7de0; outline-offset: 1px; }
 label { display: block; font-size: .85rem; color: var(--soft); }
 label > input, label > select, label > textarea { display: block; margin-top: .2rem; font-size: 1rem; color: var(--ink); }

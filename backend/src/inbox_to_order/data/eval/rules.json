@@ -1,8 +1,7 @@
 {
   "extractor": "rules",
   "model": null,
-  "effort": null,
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "split": "test",
   "orders": 61,
   "orders_correct": 38,
@@ -12,8 +11,8 @@
   "auto_approved": 16,
   "wrong_auto_approved": 2,
   "failed": 0,
-  "cost_per_order_usd": 0.0,
-  "median_seconds": 0.0001224899999670015,
+  "neurons_per_order": 0.0,
+  "median_seconds": 0.00012932700002465936,
   "by_kind": {
     "email": {
       "orders": 10,

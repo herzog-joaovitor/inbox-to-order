@@ -10,7 +10,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import anthropic
 import httpx2 as httpx
 from pypdf.errors import PyPdfError
 from sqlalchemy import func, or_, select
@@ -18,13 +17,14 @@ from sqlalchemy.orm import Session
 
 from .config import Settings, get_settings
 from .db import ExtractionRun, Job, Order, OrderLine, get_engine
-from .extract import ExtractionFailed, Extractor, get_extractor, source_text
+from .extract import ExtractionFailed, Extractor, Result, get_extractor, source_text
+from .limits import delete_old_orders, erp_key, reserve_neurons, settle_neurons
 from .pipeline import build_draft
 from .schemas import Message
 
 log = logging.getLogger(__name__)
 LOCAL = ZoneInfo("America/Sao_Paulo")  # "amanhã" means tomorrow for the customer, not in UTC
-STUCK_AFTER = timedelta(minutes=10)  # longer than any extraction, retries included
+STUCK_AFTER = timedelta(minutes=10)  # longer than any job
 
 
 def enqueue(session: Session, kind: str, order: Order) -> None:
@@ -53,13 +53,21 @@ def claim(session: Session) -> Job | None:
     return job
 
 
-def spent_today(session: Session) -> float:
-    midnight = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    return session.scalar(
-        select(func.coalesce(func.sum(ExtractionRun.cost_usd), 0.0)).where(
-            ExtractionRun.created_at >= midnight
-        )
-    )
+def read_with_ai(
+    session: Session, message: Message, source: str, settings: Settings, extractor: Extractor | None
+) -> Result | None:
+    """None if today's allowance is used up or the model gave no usable answer."""
+    if not reserve_neurons(session, settings.daily_neurons):
+        return None
+    try:
+        result = (extractor or get_extractor("ai", settings)).extract(message, source)
+    except ExtractionFailed as error:
+        log.warning("The rules read an order instead: %s", error)
+        if error.usage:  # otherwise what it used isn't known, so the whole reservation stands
+            settle_neurons(session, error.usage.neurons)
+        return None
+    settle_neurons(session, result.usage.neurons)
+    return result
 
 
 def extract_order(
@@ -73,15 +81,14 @@ def extract_order(
         text=order.body,
         pdf=order.pdf,
     )
-    over_budget = (
-        settings.extractor == "claude" and spent_today(session) >= settings.daily_budget_usd
-    )
-    extractor = extractor or get_extractor("rules" if over_budget else settings.extractor, settings)
     source = source_text(message)
-    result = extractor.extract(message, source)
+    use_ai = settings.extractor == "ai"
+    result = read_with_ai(session, message, source, settings, extractor) if use_ai else None
+    fell_back = use_ai and result is None
+    result = result or get_extractor("rules").extract(message, source)
     draft = build_draft(message, source, result.extraction)
-    if over_budget:
-        draft.flags.append("over_budget")
+    if fell_back:
+        draft.flags.append("ai_unavailable")
 
     session.add(ExtractionRun(order_id=order.id, **vars(result.usage)))
     order.source = source
@@ -115,7 +122,7 @@ def export_order(
             ],
         },
         # If the reply gets lost and the job runs again, the ERP returns the order it already has.
-        headers={"Idempotency-Key": f"inbox-to-order-{order.id}"},
+        headers={"Idempotency-Key": erp_key(order.id)},
         timeout=15,
     )
     response.raise_for_status()
@@ -124,8 +131,7 @@ def export_order(
 
 
 HANDLERS = {"extract": extract_order, "export": export_order}
-PERMANENT = (anthropic.BadRequestError, anthropic.AuthenticationError, PyPdfError)
-EXPECTED = (ExtractionFailed, anthropic.AnthropicError, httpx.HTTPError, PyPdfError)
+EXPECTED = (httpx.HTTPError, PyPdfError)
 
 
 def run_one(session: Session, settings: Settings | None = None, **overrides) -> bool:
@@ -144,7 +150,7 @@ def run_one(session: Session, settings: Settings | None = None, **overrides) -> 
         if not isinstance(error, EXPECTED):
             log.exception("Unexpected error in job %s", job.id)
         job.error = f"{type(error).__name__}: {error}"[:500]
-        if job.attempts < settings.job_max_attempts and not isinstance(error, PERMANENT):
+        if job.attempts < settings.job_max_attempts and not isinstance(error, PyPdfError):
             job.status = "pending"
             job.run_after = datetime.now(UTC) + timedelta(seconds=5 * 4 ** (job.attempts - 1))
         else:
@@ -157,9 +163,15 @@ def run_one(session: Session, settings: Settings | None = None, **overrides) -> 
 
 
 def run_forever(poll_seconds: float = 1.0) -> None:
-    log.info("Worker started (extractor: %s)", get_settings().extractor)
+    settings = get_settings()
+    log.info("Worker started (extractor: %s)", settings.extractor)
+    next_clean_up = 0.0
     while True:
         with Session(get_engine()) as session:
+            if time.monotonic() >= next_clean_up:
+                if deleted := delete_old_orders(session, timedelta(hours=settings.keep_hours)):
+                    log.info("Deleted %s old orders", deleted)
+                next_clean_up = time.monotonic() + 600
             busy = run_one(session)
         if not busy:
             time.sleep(poll_seconds)

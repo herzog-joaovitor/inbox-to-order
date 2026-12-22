@@ -1,8 +1,19 @@
 import json
 from datetime import date, datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from pypdf.errors import PyPdfError
@@ -13,11 +24,14 @@ from . import erp
 from .catalog import DATA, Customer, Product, get_catalog
 from .config import get_settings
 from .db import Correction, Order, OrderLine, get_session
-from .extract import pdf_page_count
+from .extract import pdf_page_count, pdf_text
+from .limits import RateLimiter
 from .worker import enqueue
 
 router = APIRouter(prefix="/api")
 Db = Annotated[Session, Depends(get_session)]
+# A random id the browser makes up and keeps. Knowing it is what gives access to its orders.
+Visitor = Annotated[UUID, Header(alias="X-Visitor")]
 
 
 class Out(BaseModel):
@@ -43,7 +57,7 @@ class RunOut(Out):
     model: str
     input_tokens: int
     output_tokens: int
-    cost_usd: float
+    neurons: float
     seconds: float
 
 
@@ -110,12 +124,16 @@ def eval_results() -> list[dict]:
 
 @router.post("/orders", status_code=202)
 def create_order(
+    request: Request,
     db: Db,
+    visitor: Visitor,
     sender: Annotated[str, Form(min_length=1, max_length=200)],
     body: Annotated[str, Form()] = "",
     file: UploadFile | None = None,
 ) -> OrderSummary:
     settings = get_settings()
+    if not request.app.state.limiter.allow(request.client.host if request.client else ""):
+        raise HTTPException(429, "Too many orders from this address. Try again in an hour.")
     body = body.replace("\r\n", "\n")  # browsers send forms with Windows line endings
     if len(body) > settings.max_text_chars:
         raise HTTPException(413, "Message too long")
@@ -129,11 +147,17 @@ def create_order(
             raise HTTPException(415, "Not a readable PDF") from error
         if pages > settings.max_pdf_pages:
             raise HTTPException(413, "Too many pages")
+        if len(pdf_text(pdf)) > settings.max_text_chars:
+            raise HTTPException(413, "Too much text")
     if not pdf and not body.strip():
         raise HTTPException(422, "Empty message")
     # Postgres text can't hold NUL characters.
     order = Order(
-        sender=sender.replace("\0", ""), body=body.replace("\0", ""), pdf=pdf, has_pdf=bool(pdf)
+        visitor=visitor,
+        sender=sender.replace("\0", ""),
+        body=body.replace("\0", ""),
+        pdf=pdf,
+        has_pdf=bool(pdf),
     )
     db.add(order)
     db.flush()
@@ -143,15 +167,17 @@ def create_order(
 
 
 @router.get("/orders")
-def list_orders(db: Db) -> list[OrderSummary]:
-    orders = db.scalars(select(Order).order_by(Order.id.desc()).limit(100))
+def list_orders(db: Db, visitor: Visitor) -> list[OrderSummary]:
+    orders = db.scalars(
+        select(Order).where(Order.visitor == visitor).order_by(Order.id.desc()).limit(100)
+    )
     return [OrderSummary.model_validate(o) for o in orders]
 
 
-def find(db: Session, order_id: int, lock: bool = False) -> Order:
+def find(db: Session, visitor: UUID, order_id: int, lock: bool = False) -> Order:
     query = (
         select(Order)
-        .where(Order.id == order_id)
+        .where(Order.id == order_id, Order.visitor == visitor)
         .options(
             selectinload(Order.lines),
             selectinload(Order.corrections),
@@ -165,13 +191,13 @@ def find(db: Session, order_id: int, lock: bool = False) -> Order:
 
 
 @router.get("/orders/{order_id}")
-def get_order(order_id: int, db: Db) -> OrderOut:
-    return OrderOut.model_validate(find(db, order_id))
+def get_order(order_id: int, db: Db, visitor: Visitor) -> OrderOut:
+    return OrderOut.model_validate(find(db, visitor, order_id))
 
 
 @router.get("/orders/{order_id}/document")
-def get_document(order_id: int, db: Db) -> Response:
-    order = find(db, order_id)
+def get_document(order_id: int, db: Db, visitor: Visitor) -> Response:
+    order = find(db, visitor, order_id)
     if not order.pdf:
         raise HTTPException(404, "This order has no document")
     return Response(order.pdf, media_type="application/pdf")
@@ -179,9 +205,13 @@ def get_document(order_id: int, db: Db) -> Response:
 
 @router.post("/orders/{order_id}/{decision}")
 def decide(
-    order_id: int, decision: Literal["approve", "reject"], db: Db, reviewed: OrderIn | None = None
+    order_id: int,
+    decision: Literal["approve", "reject"],
+    db: Db,
+    visitor: Visitor,
+    reviewed: OrderIn | None = None,
 ) -> OrderOut:
-    order = find(db, order_id, lock=True)
+    order = find(db, visitor, order_id, lock=True)
     if order.status != "needs_review":
         raise HTTPException(409, f"This order is {order.status}, not waiting for review")
     if decision == "reject":
@@ -195,7 +225,7 @@ def decide(
         enqueue(db, "export", order)
     db.commit()
     db.expire_all()
-    return OrderOut.model_validate(find(db, order_id))
+    return OrderOut.model_validate(find(db, visitor, order_id))
 
 
 def check(reviewed: OrderIn) -> None:
@@ -242,6 +272,7 @@ def apply(db: Session, order: Order, reviewed: OrderIn) -> None:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Inbox to Order")
+    app.state.limiter = RateLimiter(get_settings().orders_per_hour)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().cors_origins.split(","),

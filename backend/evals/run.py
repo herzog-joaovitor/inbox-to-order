@@ -1,7 +1,7 @@
 """Scores an extractor on the labelled orders.
 
 uv run python evals/run.py --extractor rules
-uv run python evals/run.py --extractor claude --limit 5    # costs money: start small
+uv run python evals/run.py --extractor ai --split dev --limit 5    # uses the free daily allowance
 uv run python evals/run.py --extractor rules --sweep       # thresholds, development half only
 """
 
@@ -12,8 +12,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from statistics import median
-
-import anthropic
 
 from inbox_to_order import pdf, pipeline
 from inbox_to_order.config import get_settings
@@ -83,7 +81,7 @@ def run(cases, extractor, workers):
         source = source_text(message)
         try:
             return message, source, extractor.extract(message, source), None
-        except (ExtractionFailed, anthropic.APIStatusError, anthropic.APIConnectionError) as error:
+        except ExtractionFailed as error:
             return message, source, None, f"{case['id']}: {error}"
 
     with ThreadPoolExecutor(workers) as pool:
@@ -92,7 +90,7 @@ def run(cases, extractor, workers):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--extractor", choices=["rules", "claude"], default="rules")
+    parser.add_argument("--extractor", choices=["rules", "ai"], default="rules")
     parser.add_argument("--split", choices=["dev", "test"], default="test")
     parser.add_argument("--limit", type=int, help="only the first N orders; nothing is saved")
     parser.add_argument("--workers", type=int, default=4)
@@ -127,13 +125,12 @@ def main():
     settings = get_settings()
     report = {
         "extractor": args.extractor,
-        "model": settings.claude_model if args.extractor == "claude" else None,
-        "effort": settings.claude_effort if args.extractor == "claude" else None,
+        "model": settings.ai_model if args.extractor == "ai" else None,
         "date": str(date.today()),
         "split": split,
         **score(pairs),
         "failed": len(errors),
-        "cost_per_order_usd": sum(u.cost_usd for u in usages) / max(len(usages), 1),
+        "neurons_per_order": sum(u.neurons for u in usages) / max(len(usages), 1),
         "median_seconds": median(u.seconds for u in usages) if usages else None,
         "by_kind": {
             kind: score([p for p in pairs if p[0]["kind"] == kind])
@@ -153,7 +150,7 @@ def main():
                 )
     if args.limit is None and split == "test":
         RESULTS.mkdir(exist_ok=True)
-        name = settings.claude_model if args.extractor == "claude" else "rules"
+        name = settings.ai_model.split("/")[-1] if args.extractor == "ai" else "rules"
         (RESULTS / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", "utf-8")
 
 

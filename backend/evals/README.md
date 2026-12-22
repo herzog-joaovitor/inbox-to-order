@@ -12,7 +12,7 @@ development half when changing prompts, rules or thresholds.
 uv run python evals/run.py --split dev --show            # develop: prints each wrong order
 uv run python evals/run.py --sweep                       # thresholds, on the development half
 uv run python evals/run.py                               # test: saves the result the app shows
-uv run python evals/run.py --extractor claude --limit 5  # calls the API: try a few orders first
+uv run python evals/run.py --extractor ai --split dev    # the model: uses the daily allowance
 ```
 
 ## What is measured
@@ -20,7 +20,7 @@ uv run python evals/run.py --extractor claude --limit 5  # calls the API: try a 
 - **Wrong orders approved without review**: the number that matters. An order counts as wrong if any
   field or line differs from the label, or if the label says a person must look at it.
 - **Orders fully correct** and **items correct**, reviewed or not.
-- **Cost and time per order.** Prices are in `extract.py`.
+- **Time per order**, and neurons: the unit of Cloudflare's free daily allowance.
 
 An order the extractor fails on counts as wrong, and as not approved.
 

@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from datetime import date, datetime
 from functools import lru_cache
+from uuid import UUID
 
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, LargeBinary, create_engine, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
@@ -20,11 +21,12 @@ class Order(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # received -> needs_review | approved -> exported; or rejected; or failed
     status: Mapped[str] = mapped_column(default="received", index=True)
+    visitor: Mapped[UUID] = mapped_column(index=True)  # whose browser sent it; only it can see it
     sender: Mapped[str]
     body: Mapped[str] = mapped_column(default="")
     pdf: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     has_pdf: Mapped[bool] = mapped_column(default=False)
-    received_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    received_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
 
     source: Mapped[str] = mapped_column(default="")  # the message as text, PDF included
     customer_code: Mapped[str | None]
@@ -78,9 +80,18 @@ class ExtractionRun(Base):
     model: Mapped[str]
     input_tokens: Mapped[int]
     output_tokens: Mapped[int]
-    cost_usd: Mapped[float]
+    neurons: Mapped[float]
     seconds: Mapped[float]
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AIUsage(Base):
+    """What each day (UTC) has used of the free AI allowance."""
+
+    __tablename__ = "ai_usage"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    neurons: Mapped[float]
 
 
 class Job(Base):

@@ -1,14 +1,17 @@
 """The API and worker together, on a real Postgres."""
 
+import time
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import httpx2 as httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from inbox_to_order.db import ErpOrder, ExtractionRun, Job, Order, get_engine
-from inbox_to_order.extract import ExtractionFailed
+from inbox_to_order.db import AIUsage, ErpOrder, Job, Order, get_engine
+from inbox_to_order.extract import ExtractionFailed, Result, RulesExtractor, Usage
+from inbox_to_order.limits import RESERVED, RateLimiter, delete_old_orders
 from inbox_to_order.pdf import render
 from inbox_to_order.worker import claim, run_one
 
@@ -135,22 +138,21 @@ def test_erp_is_idempotent(client):
     assert first.json() == second.json()
 
 
-class Broken:
-    def extract(self, message, source):
-        raise ExtractionFailed("nope")
-
-
 def test_failed_jobs_retry_then_give_up(client, db):
+    def down(url, **kwargs):
+        raise httpx.ConnectError("down")
+
     order_id = submit(client, CLEAN)
+    run_one(db)
     for attempt in (1, 2, 3):
-        assert run_one(db, extractor=Broken())
-        job = db.scalar(select(Job))
+        assert run_one(db, post=down)
+        job = db.scalar(select(Job).where(Job.kind == "export"))
         assert job.attempts == attempt
         assert not run_one(db)  # not due yet
         job.run_after = datetime.now(UTC) - timedelta(seconds=1)
         db.commit()
     assert job.status == "failed"
-    assert client.get(f"/api/orders/{order_id}").json()["status"] == "failed"
+    assert client.get(f"/api/orders/{order_id}").json()["error"] == "export_failed"
 
 
 def test_two_workers_never_take_the_same_job(client, db):
@@ -170,18 +172,94 @@ def test_job_of_a_dead_worker_is_picked_up(client, db):
     assert run_one(db)
 
 
-def test_over_budget_falls_back_to_rules_and_review(client, db, settings):
-    first = submit(client, CLEAN)
-    db.add(ExtractionRun(order_id=first, model="claude-opus-5-6", input_tokens=1, output_tokens=1,
-                         cost_usd=5, seconds=1))  # fmt: skip
+class Reader:
+    """Stands in for the model: answers as the rules would, or fails."""
+
+    def __init__(self, neurons=6.0, fails=False):
+        self.neurons, self.fails, self.calls = neurons, fails, 0
+
+    def extract(self, message, source):
+        self.calls += 1
+        usage = Usage(model="open-model", neurons=self.neurons)
+        if self.fails:
+            raise ExtractionFailed("nope", usage)
+        return Result(RulesExtractor().extract(message, source).extraction, usage)
+
+
+def neurons_today(db):
+    return db.scalar(select(AIUsage.neurons).execution_options(populate_existing=True))
+
+
+def test_ai_reads_and_its_use_is_counted(client, db, settings):
+    settings.extractor = "ai"
+    order_id = submit(client, CLEAN)
+    run_one(db, settings, extractor=Reader())
+    order = client.get(f"/api/orders/{order_id}").json()
+    assert (order["status"], order["extractions"][0]["model"]) == ("approved", "open-model")
+    assert neurons_today(db) == 6
+
+
+def test_a_failed_reading_falls_back_to_rules_and_review(client, db, settings):
+    settings.extractor = "ai"
+    order_id = submit(client, CLEAN)
+    run_one(db, settings, extractor=Reader(fails=True))
+    order = client.get(f"/api/orders/{order_id}").json()
+    assert (order["status"], order["flags"]) == ("needs_review", ["ai_unavailable"])
+    assert order["extractions"][0]["model"] == "rules"
+    assert neurons_today(db) == 6  # the failed call used some of the allowance too
+
+
+def test_the_allowance_is_never_passed(client, db, settings):
+    settings.extractor, settings.daily_neurons = "ai", RESERVED + 10
+    reader = Reader(neurons=11)
+    for flags in ([], ["ai_unavailable"]):
+        order_id = submit(client, UNCLEAR)
+        run_one(db, settings, extractor=reader)
+        assert client.get(f"/api/orders/{order_id}").json()["flags"] == flags
+    # 11 used, so another worst case (200) could end above 210: the model wasn't called again.
+    assert reader.calls == 1
+
+
+def test_visitors_only_see_their_own_orders(client, db):
+    order_id = submit(client, UNCLEAR)
+    run_one(db)
+    assert len(client.get("/api/orders").json()) == 1
+    client.headers["X-Visitor"] = str(uuid4())
+    assert client.get("/api/orders").json() == []
+    assert client.get(f"/api/orders/{order_id}").status_code == 404
+    assert client.get(f"/api/orders/{order_id}/document").status_code == 404
+    assert client.post(f"/api/orders/{order_id}/reject").status_code == 404
+    del client.headers["X-Visitor"]
+    assert client.get("/api/orders").status_code == 422
+
+
+def test_too_many_orders_from_one_address(client):
+    client.app.state.limiter = RateLimiter(1)
+    submit(client, CLEAN)
+    assert client.post("/api/orders", data=CLEAN).status_code == 429
+
+
+def test_rate_limiter_by_network_and_time():
+    limiter = RateLimiter(1, window=0.05)
+    assert limiter.allow("2001:db8::1")
+    assert not limiter.allow("2001:db8::2")  # same home
+    assert limiter.allow("2001:db8:1::1")
+    assert limiter.allow("192.0.2.1")
+    time.sleep(0.06)
+    assert limiter.allow("2001:db8::1")
+    assert len(limiter.seen) == 1  # old addresses are forgotten
+
+
+def test_old_orders_are_deleted(client, db, erp):
+    old = submit(client, CLEAN)
+    run_one(db)
+    run_one(db, post=erp)
+    recent = submit(client, CLEAN)
+    db.get(Order, old).received_at = datetime.now(UTC) - timedelta(hours=25)
     db.commit()
-    settings.extractor = "claude"
-    run_one(db, settings)
-    db.expire_all()
-    order = db.get(Order, first)
-    assert order.status == "needs_review"
-    assert order.flags == ["over_budget"]
-    assert order.extractions[-1].model == "rules"
+    assert delete_old_orders(db, timedelta(hours=24)) == 1
+    assert [o["id"] for o in client.get("/api/orders").json()] == [recent]
+    assert db.scalar(select(func.count()).select_from(ErpOrder)) == 0
 
 
 def test_static_data(client):
