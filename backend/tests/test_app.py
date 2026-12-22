@@ -265,4 +265,4 @@ def test_old_orders_are_deleted(client, db, erp):
 def test_static_data(client):
     assert len(client.get("/api/catalog").json()["products"]) == 38
     assert client.get("/api/samples").json()
-    assert client.get("/api/eval").json()[0]["extractor"] == "rules"
+    assert {r["extractor"] for r in client.get("/api/eval").json()} == {"rules", "ai"}
