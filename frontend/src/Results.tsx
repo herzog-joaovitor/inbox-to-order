@@ -24,7 +24,7 @@ export function Results() {
       {reports.map((r) => (
         <article key={r.model ?? r.extractor}>
           <h2>{r.model ? modelName(r.model) : t.rulesName}</h2>
-          <p className="headline"><b>{r.wrong_auto_approved}</b> <span>{t.headline}<br />{t.ofAuto(r.auto_approved)}</span></p>
+          <p className="headline"><b>{r.wrong_auto_approved}</b> <span>{t.headline(r.wrong_auto_approved)}<br />{t.ofAuto(r.auto_approved)}</span></p>
           <dl className="facts">
             <div><dt>{t.correct}</dt><dd>{percent(r.orders_correct, r.orders)} <small>{r.orders_correct}/{r.orders}</small></dd></div>
             <div><dt>{t.linesCorrect}</dt><dd>{percent(r.lines_correct, r.lines_wanted)} <small>{r.lines_correct}/{r.lines_wanted}</small></dd></div>

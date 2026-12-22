@@ -43,7 +43,8 @@ const pt = {
     unit_not_sold: 'Produto não vendido nesta unidade', large_line: 'Valor muito alto', quantity_not_whole: 'Quantidade quebrada',
   } as Record<string, string>,
   resultsIntro: 'Cada leitor recebe os mesmos pedidos de teste, com resposta conhecida e fora dos usados para ajustar o sistema.',
-  headline: 'pedidos errados aprovados sem revisão', ofAuto: (n: number) => `entre ${n} aprovados automaticamente`,
+  headline: (n: number): string => (n === 1 ? 'pedido errado aprovado sem revisão' : 'pedidos errados aprovados sem revisão'),
+  ofAuto: (n: number) => `entre ${n} aprovados automaticamente`,
   correct: 'Pedidos 100% corretos', linesCorrect: 'Itens corretos', automatic: 'Sem precisar de uma pessoa',
   time: 'Tempo por pedido', byKind: 'Pedidos corretos por tipo', measured: 'Medido em',
   kinds: {
@@ -92,7 +93,8 @@ const en: typeof pt = {
     unit_not_sold: 'Not sold in this unit', large_line: 'Unusually high value', quantity_not_whole: 'Not a whole quantity',
   },
   resultsIntro: 'Every reader gets the same test orders, with known answers, kept apart from those used to tune the system.',
-  headline: 'wrong orders approved without review', ofAuto: (n) => `out of ${n} approved automatically`,
+  headline: (n) => (n === 1 ? 'wrong order approved without review' : 'wrong orders approved without review'),
+  ofAuto: (n) => `out of ${n} approved automatically`,
   correct: 'Orders fully correct', linesCorrect: 'Items correct', automatic: 'No person needed',
   time: 'Time per order', byKind: 'Correct orders by type', measured: 'Measured on',
   kinds: {
