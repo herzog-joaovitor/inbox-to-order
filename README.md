@@ -4,8 +4,7 @@ Customers send orders as WhatsApp messages, emails and PDFs, and someone retypes
 company's system. Inbox to Order reads the message, matches each item to the product catalogue and
 sends the finished order to the ERP. When something is in doubt, it asks a person first and shows why.
 
-> In development. It runs end to end locally; it isn't deployed yet, and the AI's accuracy hasn't been
-> measured yet.
+> In development. It runs end to end; the public demo isn't online yet.
 
 ## How it works
 
@@ -47,10 +46,15 @@ flowchart LR
 
 On 61 held-out test orders ([how it's measured](backend/evals/README.md)):
 
-| Reader        | Orders fully correct | Approved without review | Of those, wrong |
-| ------------- | -------------------- | ----------------------- | --------------- |
-| Rules (no AI) | 38 (62%)             | 16                      | 2               |
-| Gemma 4 26B   | not measured yet     |                         |                 |
+| Reader        | Orders fully correct | Items correct | Approved without review | Of those, wrong |
+| ------------- | -------------------- | ------------- | ----------------------- | --------------- |
+| Gemma 4 26B   | 51 (84%)             | 222 of 229    | 14                      | 1               |
+| Rules (no AI) | 38 (62%)             | 208 of 229    | 16                      | 2               |
+
+The order the model got wrong without review said "semana que vem" (next week), and it answered with
+a specific day. Most of the others went to a person because the catalogue matching didn't recognise a
+product name, not because the message was misread. The test orders are invented, and 61 is a small
+sample. An order takes the model about 6 seconds.
 
 ## Running it
 
@@ -87,8 +91,8 @@ The tests empty the database named in `TEST_DATABASE_URL`. They never call the m
 
 ## Next
 
-- [ ] Measure the model on the test orders
-- [ ] Deploy
+- [ ] Put the demo online ([how](deploy/README.md))
+- [ ] Check vague dates in code, and recognise more product names, then measure on new test orders
 - [ ] Login, with reviewer and admin roles
 
 ## Stack
