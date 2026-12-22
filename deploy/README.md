@@ -30,11 +30,7 @@ It needs Docker, and about 1 GB of memory and 3 GB of disk to spare.
 
 ```bash
 git clone https://github.com/herzog-joaovitor/inbox-to-order.git
-cd inbox-to-order/deploy
-cp .env.example .env && nano .env
-docker compose up -d --build
-docker compose logs tunnel              # should say "Registered tunnel connection"
-curl https://inbox-to-order.pages.dev/api/health
+./inbox-to-order/deploy/setup.sh     # asks for the settings in .env.example, then starts and checks
 ```
 
 The tunnel uses QUIC, so the server must be able to send UDP to port 7844.
