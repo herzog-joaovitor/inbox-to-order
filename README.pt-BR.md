@@ -111,3 +111,7 @@ Em inglês:
 - A associação não reconhece alguns nomes de produtos, o que manda leituras corretas para revisão.
 - PDFs são lidos como texto, então um PDF escaneado sempre vai para uma pessoa.
 - Não há contas de usuário. Uma empresa real precisaria de login, com papéis de revisor e administrador.
+
+## Licença
+
+[MIT](LICENSE) © João Vitor Herzog

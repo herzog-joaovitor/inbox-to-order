@@ -135,3 +135,7 @@ the frontend build, and one order going from message to ERP in Docker.
 - The matching misses some product names, which sends correct readings to review.
 - PDFs are read as text, so a scanned one always goes to a person.
 - There are no user accounts. A real company would need logins, with reviewer and admin roles.
+
+## License
+
+[MIT](LICENSE) © João Vitor Herzog
