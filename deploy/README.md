@@ -47,14 +47,16 @@ Run these in `deploy/`:
 | --------------------- | ------------------------------------------------ |
 | See what is running   | `docker compose ps`                              |
 | Follow the logs       | `docker compose logs -f api worker tunnel`       |
-| Update the backend    | `git pull && docker compose up -d --build`       |
+| Update it by hand     | `git pull && docker compose up -d --build`       |
 | Stop it               | `docker compose stop`                            |
 | Remove it and **all its data** | `docker compose down --volumes`         |
 
 - After a crash or a server restart, everything starts again by itself.
+- The demo's **backend** follows `main` and updates itself once the tests pass, with
+  [this script](https://github.com/herzog-joaovitor/line-watch/blob/main/deploy/auto-update.sh).
 - Database migrations run on every update, before the API and worker start.
 - The **web app** updates itself: Cloudflare Pages builds `frontend/` on every push to `main`.
-- The **gateway** is deployed by hand, only when `gateway/` changes: `cd gateway && npx wrangler deploy`.
+- The **gateway** updates itself too: Cloudflare Workers Builds deploys `gateway/` when a push to `main` changes it.
 - There is nothing to back up. Orders are deleted after 24 hours, and the tokens can be replaced.
 
 ## Tokens
@@ -88,6 +90,8 @@ Only for hosting your own copy. The ids and addresses in this repository belong 
 2. **VPC service.** Create an HTTP service in Workers VPC that uses the tunnel, with the host name
    `api.inbox-to-order.internal` and port 8000. Workers VPC is in beta, and free for now.
 3. **Gateway.** Put the service's id in `gateway/wrangler.jsonc`, then `cd gateway && npx wrangler deploy`.
+   To have it follow `main`, connect the repository under the Worker's Settings > Builds, with `gateway` as
+   the root directory and `gateway/*` as the only watched path.
 4. **Pages.** Create a project from the repository with the root directory `frontend`, the build command
    `npm run build`, the output directory `dist` and the variable `NODE_VERSION=22`. Add a service
    binding named `GATEWAY` to the gateway Worker, then deploy again.
