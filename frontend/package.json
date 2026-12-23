@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write src index.html",
+    "format:check": "prettier --check src index.html"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
@@ -24,6 +26,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
     "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

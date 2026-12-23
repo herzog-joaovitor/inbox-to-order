@@ -1,4 +1,7 @@
-export interface Segment { text: string; line: number | null }
+export interface Segment {
+  text: string
+  line: number | null
+}
 
 /** Splits the message where each order line was read from, so the two can be linked on screen. */
 export function segments(source: string, lines: { source_text: string }[]): Segment[] {

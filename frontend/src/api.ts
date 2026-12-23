@@ -1,5 +1,4 @@
-export type Status =
-  | 'received' | 'needs_review' | 'approved' | 'exported' | 'rejected' | 'failed'
+export type Status = 'received' | 'needs_review' | 'approved' | 'exported' | 'rejected' | 'failed'
 
 export interface Line {
   source_text: string
@@ -41,8 +40,14 @@ export interface Product {
   units: Record<string, number>
   default_unit: string
 }
-export interface Customer { code: string; name: string }
-export interface Catalog { products: Product[]; customers: Customer[] }
+export interface Customer {
+  code: string
+  name: string
+}
+export interface Catalog {
+  products: Product[]
+  customers: Customer[]
+}
 
 export interface Sample {
   id: 'whatsapp' | 'correction' | 'ambiguous' | 'pdf'
@@ -97,7 +102,8 @@ async function send(path: string, init?: RequestInit) {
   return response
 }
 
-const request = async <T>(path: string, init?: RequestInit): Promise<T> => (await send(path, init)).json()
+const request = async <T>(path: string, init?: RequestInit): Promise<T> =>
+  (await send(path, init)).json()
 
 export const api = {
   catalog: () => request<Catalog>('/catalog'),
