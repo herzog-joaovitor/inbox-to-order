@@ -49,28 +49,64 @@ export function Compose({ onSent }: { onSent: () => void }) {
       <p className="label">{t.samplesTitle}</p>
       <div className="samples">
         {samples.map((sample) => (
-          <button type="button" key={sample.id} onClick={() => void use(sample)}>{t.samples[sample.id]}</button>
+          <button type="button" key={sample.id} onClick={() => void use(sample)}>
+            {t.samples[sample.id]}
+          </button>
         ))}
       </div>
-      <label>{t.sender}
-        <input required maxLength={200} value={sender} onChange={(e) => setSender(e.target.value)} />
+      <label>
+        {t.sender}
+        <input
+          required
+          maxLength={200}
+          value={sender}
+          onChange={(e) => setSender(e.target.value)}
+        />
       </label>
-      <label>{t.message}
-        <textarea className="paper" rows={9} maxLength={10000} required={!file} value={body}
-          onChange={(e) => setBody(e.target.value)} />
+      <label>
+        {t.message}
+        <textarea
+          className="paper"
+          rows={9}
+          maxLength={10000}
+          required={!file}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
       </label>
       <div className="actions">
         <label className="attach">
-          <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input
+            type="file"
+            accept="application/pdf"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
           {file ? file.name : t.attach}
         </label>
-        {file && <button type="button" className="icon" aria-label={`× ${file.name}`} onClick={() => setFile(null)}>×</button>}
+        {file && (
+          <button
+            type="button"
+            className="icon"
+            aria-label={`× ${file.name}`}
+            onClick={() => setFile(null)}
+          >
+            ×
+          </button>
+        )}
         <button className="primary" disabled={state === 'sending'}>
           {state === 'sending' ? t.sending : t.send}
         </button>
       </div>
-      {state === 'error' && <p className="error" role="alert">{t.sendFailed}</p>}
-      {state === 'tooMany' && <p className="error" role="alert">{t.tooMany}</p>}
+      {state === 'error' && (
+        <p className="error" role="alert">
+          {t.sendFailed}
+        </p>
+      )}
+      {state === 'tooMany' && (
+        <p className="error" role="alert">
+          {t.tooMany}
+        </p>
+      )}
       <p className="quiet">{t.privacy}</p>
     </form>
   )

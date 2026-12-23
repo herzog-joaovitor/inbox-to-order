@@ -3,7 +3,11 @@ import { expect, test, vi } from 'vitest'
 // @ts-expect-error plain JavaScript, deployed as it is
 import gateway from '../../gateway/worker.js'
 
-function call(path: string, init?: RequestInit, api = vi.fn(async (_url: string, _init: RequestInit) => new Response('ok'))) {
+function call(
+  path: string,
+  init?: RequestInit,
+  api = vi.fn(async (_url: string, _init: RequestInit) => new Response('ok')),
+) {
   const request = new Request(`https://demo.example${path}`, init)
   return { api, response: gateway.fetch(request, { API: { fetch: api } }) as Promise<Response> }
 }
@@ -30,6 +34,12 @@ test.each([
 })
 
 test('says so when the server is down', async () => {
-  const { response } = call('/api/health', {}, vi.fn(async () => { throw new Error('no tunnel') }))
+  const { response } = call(
+    '/api/health',
+    {},
+    vi.fn(async () => {
+      throw new Error('no tunnel')
+    }),
+  )
   expect((await response).status).toBe(502)
 })

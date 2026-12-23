@@ -106,7 +106,7 @@ ITO_CLOUDFLARE_API_TOKEN=...
 
 ```bash
 cd backend && uv run pytest && uv run ruff check .
-cd frontend && npm test && npm run lint
+cd frontend && npm test && npm run lint && npm run format:check
 ```
 
 The backend tests need a Postgres database named `inbox_to_order_test`, or another one named in
