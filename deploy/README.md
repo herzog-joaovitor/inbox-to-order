@@ -1,6 +1,6 @@
 # Deployment
 
-The [demo](https://inbox-to-order.pages.dev) runs on free plans: the web app and AI on Cloudflare, and
+The [demo](https://orders.joaovitor-herzog.com) runs on free plans: the web app and AI on Cloudflare, and
 the rest on any server with Docker.
 
 ```mermaid

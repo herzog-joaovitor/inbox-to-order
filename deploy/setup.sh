@@ -32,8 +32,8 @@ ask TUNNEL_TOKEN "Tunnel token"
 docker compose up -d --build
 echo "Waiting for the website to reach this server..."
 for _ in $(seq 30); do
-  if curl -fsS -m 10 https://inbox-to-order.pages.dev/api/health 2> /dev/null; then
-    echo; echo "Done: https://inbox-to-order.pages.dev"
+  if curl -fsS -m 10 https://orders.joaovitor-herzog.com/api/health 2> /dev/null; then
+    echo; echo "Done: https://orders.joaovitor-herzog.com"
     exit 0
   fi
   sleep 3

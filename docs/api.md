@@ -1,6 +1,6 @@
 # API
 
-Base URL: `https://inbox-to-order.pages.dev/api`, or `http://localhost:8000/api` locally. Running
+Base URL: `https://orders.joaovitor-herzog.com/api`, or `http://localhost:8000/api` locally. Running
 locally, FastAPI also serves interactive docs at <http://localhost:8000/docs>.
 
 There are no accounts. Every `/orders` request needs an `X-Visitor` header with a UUID you make up and

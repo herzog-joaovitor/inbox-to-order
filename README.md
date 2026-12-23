@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/herzog-joaovitor/inbox-to-order/actions/workflows/ci.yml/badge.svg)](https://github.com/herzog-joaovitor/inbox-to-order/actions/workflows/ci.yml)
 
-**[Try the live demo](https://inbox-to-order.pages.dev)** · [Leia em português](README.pt-BR.md)
+**[Try the live demo](https://orders.joaovitor-herzog.com)** · [Leia em português](README.pt-BR.md)
 
 Customers send orders as WhatsApp messages, emails and PDFs, and someone retypes them into the
 company's system. Inbox to Order reads the message, matches each item to the product catalogue and
