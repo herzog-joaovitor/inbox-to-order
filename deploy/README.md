@@ -39,6 +39,10 @@ The script asks for the Cloudflare account id and [two tokens](#tokens), makes u
 saves them all in `deploy/.env`, starts everything, and waits until the website can reach the server.
 Running it again is safe: it only asks for what is missing.
 
+It can also run without questions, for example from another script: put `CLOUDFLARE_ACCOUNT_ID`,
+`CLOUDFLARE_API_TOKEN` and `TUNNEL_TOKEN` in its environment. Its tests are in
+`backend/tests/test_setup_script.py`, and CI starts this Compose file, without the tunnel, on every push.
+
 ## Operating it
 
 Run these in `deploy/`:
@@ -55,8 +59,9 @@ Run these in `deploy/`:
 - The demo's **backend** follows `main` and updates itself once the tests pass, with
   [this script](https://github.com/herzog-joaovitor/line-watch/blob/main/deploy/auto-update.sh).
 - Database migrations run on every update, before the API and worker start.
-- The **web app** updates itself: Cloudflare Pages builds `frontend/` on every push to `main`.
-- The **gateway** updates itself too: Cloudflare Workers Builds deploys `gateway/` when a push to `main` changes it.
+- The **web app** updates itself: Cloudflare Pages tests and builds `frontend/` on every push to `main`.
+- The **gateway** updates itself too: Cloudflare Workers Builds tests and deploys `gateway/` when a push to
+  `main` changes it. If a test fails, the version already online stays.
 - There is nothing to back up. Orders are deleted after 24 hours, and the tokens can be replaced.
 
 ## Tokens
@@ -91,8 +96,9 @@ Only for hosting your own copy. The ids and addresses in this repository belong 
    `api.inbox-to-order.internal` and port 8000. Workers VPC is in beta, and free for now.
 3. **Gateway.** Put the service's id in `gateway/wrangler.jsonc`, then `cd gateway && npx wrangler deploy`.
    To have it follow `main`, connect the repository under the Worker's Settings > Builds, with `gateway` as
-   the root directory and `gateway/*` as the only watched path.
+   the root directory, `gateway/*` as the only watched path and `cd ../frontend && npm ci && npm test` as the
+   build command, because its tests are there.
 4. **Pages.** Create a project from the repository with the root directory `frontend`, the build command
-   `npm run build`, the output directory `dist` and the variable `NODE_VERSION=22`. Add a service
+   `npm test && npm run build`, the output directory `dist` and the variable `NODE_VERSION=22`. Add a service
    binding named `GATEWAY` to the gateway Worker, then deploy again.
 5. **Setup script.** Change the site's address at the end of `setup.sh` to yours.

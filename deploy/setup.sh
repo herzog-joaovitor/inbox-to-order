@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Sets up and starts the backend. Safe to run again: it keeps the settings it already has.
+# To run it without questions, or to replace a setting, put CLOUDFLARE_ACCOUNT_ID,
+# CLOUDFLARE_API_TOKEN or TUNNEL_TOKEN in the environment.
 set -euo pipefail
 cd "$(dirname "$0")"
+docker compose version > /dev/null 2>&1 || {
+  echo "Install Docker with Compose first: https://docs.docker.com/engine/install/" >&2
+  exit 1
+}
 umask 077 # .env holds secrets
 touch .env
 
@@ -13,19 +19,18 @@ save() { # name, value
 }
 has() { grep -q "^$1=." .env; }
 ask() { # name, question
-  has "$1" && return
-  local value=
+  local value=${!1:-}
+  unset "$1" # Compose would prefer it to the saved one
+  [ -z "$value" ] && has "$1" && return
   while [ -z "$value" ]; do
     read -rsp "$2 (it won't show as you paste): " value < /dev/tty
     echo
-    value=${value##* } # the whole install command also works: the token is its last word
   done
-  save "$1" "$value"
+  save "$1" "${value##* }" # the whole install command also works: the token is its last word
 }
 
-docker compose version > /dev/null
 has DB_PASSWORD || save DB_PASSWORD "$(openssl rand -hex 24)"
-has CLOUDFLARE_ACCOUNT_ID || { read -rp "Cloudflare account ID: " id < /dev/tty; save CLOUDFLARE_ACCOUNT_ID "$id"; }
+ask CLOUDFLARE_ACCOUNT_ID "Cloudflare account ID"
 ask CLOUDFLARE_API_TOKEN "Workers AI token"
 ask TUNNEL_TOKEN "Tunnel token"
 
