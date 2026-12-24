@@ -77,7 +77,7 @@ jobs:
           exit 1
       - name: The server's setup starts too
         working-directory: deploy
-        env: { DB_PASSWORD: test, CLOUDFLARE_ACCOUNT_ID: test, CLOUDFLARE_API_TOKEN: test, TUNNEL_TOKEN: test }
+        env: { COMPOSE_PROJECT_NAME: server, DB_PASSWORD: test, CLOUDFLARE_ACCOUNT_ID: test, CLOUDFLARE_API_TOKEN: test, TUNNEL_TOKEN: test }
         run: |
           docker compose up --build --detach --wait db api worker || { docker compose logs; exit 1; }
           for _ in $(seq 30); do
