@@ -2,6 +2,8 @@
 import { expect, test, vi } from 'vitest'
 // @ts-expect-error plain JavaScript, deployed as it is
 import gateway from '../../gateway/worker.js'
+// @ts-expect-error plain JavaScript, deployed as it is
+import { onRequest } from '../functions/api/[[path]].js'
 
 function call(
   path: string,
@@ -42,4 +44,12 @@ test('says so when the server is down', async () => {
     }),
   )
   expect((await response).status).toBe(502)
+})
+
+test('the web app hands its API calls to the gateway', async () => {
+  const request = new Request('https://demo.example/api/health')
+  const answer = new Response('ok')
+  const GATEWAY = { fetch: vi.fn(async () => answer) }
+  expect(await onRequest({ request, env: { GATEWAY } })).toBe(answer)
+  expect(GATEWAY.fetch).toHaveBeenCalledWith(request)
 })

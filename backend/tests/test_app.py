@@ -2,10 +2,12 @@
 
 import time
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from uuid import uuid4
 
 import httpx2 as httpx
 import pytest
+from pypdf import PdfWriter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from inbox_to_order.db import AIUsage, ErpOrder, Job, Order, get_engine
 from inbox_to_order.extract import ExtractionFailed, Result, RulesExtractor, Usage
 from inbox_to_order.limits import RESERVED, RateLimiter, delete_old_orders
 from inbox_to_order.pdf import render
-from inbox_to_order.worker import claim, run_one
+from inbox_to_order.worker import claim, run_forever, run_one
 
 CLEAN = {"sender": "compras@paodaserra.example", "body": "2 cx leite integral 1L\n3 azeite"}
 UNCLEAR = {"sender": "compras@paodaserra.example", "body": "2 cx leite\n3 azeite"}
@@ -80,6 +82,7 @@ def test_review_logs_corrections(client, db, erp):
         {"lines": []},
         {"lines": [{"sku": "LAT-001", "quantity": 0, "unit": "CX"}]},
         {"lines": [{"sku": "LAT-001", "quantity": 1, "unit": "KG"}]},
+        {"lines": [{"sku": "NOPE-1", "quantity": 1, "unit": "CX"}]},
     ],
 )
 def test_invalid_reviews_are_refused(client, db, changes):
@@ -129,6 +132,55 @@ def test_bad_uploads(client):
     assert client.post("/api/orders", data={"sender": "a"}, files=files).status_code == 415
     assert client.post("/api/orders", data={"sender": "a", "body": " "}).status_code == 422
     assert client.post("/api/orders", data={"sender": "a", "body": "x" * 10_001}).status_code == 413
+
+
+def test_pdfs_too_big_to_read(client):
+    pages = PdfWriter()
+    for _ in range(6):
+        pages.add_blank_page(100, 100)
+    six_pages = BytesIO()
+    pages.write(six_pages)
+    for pdf in (
+        b"%PDF" + b"x" * 2_000_000,
+        six_pages.getvalue(),
+        render(("2 cx leite " * 15 + "\n") * 70),
+    ):
+        files = {"file": ("x.pdf", pdf, "application/pdf")}
+        assert client.post("/api/orders", data={"sender": "a"}, files=files).status_code == 413
+
+
+def test_a_pdf_that_breaks_while_reading_fails_at_once(client, db):
+    files = {"file": ("x.pdf", render("6 azeite"), "application/pdf")}
+    order_id = submit(client, {"sender": "a"}, files=files)
+    db.get(Order, order_id).pdf = b"damaged"
+    db.commit()
+    run_one(db)
+    order = client.get(f"/api/orders/{order_id}").json()
+    assert (order["status"], order["error"]) == ("failed", "extract_failed")
+    assert not run_one(db)  # trying again would give the same
+
+
+def test_an_order_needs_a_document_to_open_and_a_review_to_approve(client, db):
+    order_id = submit(client, UNCLEAR)
+    run_one(db)
+    assert client.get(f"/api/orders/{order_id}/document").status_code == 404
+    assert client.post(f"/api/orders/{order_id}/approve").status_code == 422
+    assert client.get(f"/api/orders/{order_id}").json()["status"] == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"customer_code": "C999"},
+        {"lines": [{"sku": "NOPE-1", "quantity": 1, "unit": "CX"}]},
+        {"lines": [{"sku": "LAT-001", "quantity": 1, "unit": "KG"}]},
+    ],
+)
+def test_erp_refuses_what_it_does_not_know(client, db, changes):
+    body = {"customer_code": "C001", "lines": [{"sku": "LAT-001", "quantity": 1, "unit": "CX"}]}
+    response = client.post("/erp/orders", json=body | changes, headers={"Idempotency-Key": "k"})
+    assert response.status_code == 422
+    assert db.scalar(select(func.count()).select_from(ErpOrder)) == 0
 
 
 def test_erp_is_idempotent(client):
@@ -261,6 +313,24 @@ def test_old_orders_are_deleted(client, db, erp):
     assert delete_old_orders(db, timedelta(hours=24)) == 1
     assert [o["id"] for o in client.get("/api/orders").json()] == [recent]
     assert db.scalar(select(func.count()).select_from(ErpOrder)) == 0
+
+
+def test_worker_cleans_up_then_works_until_nothing_is_left(client, db, monkeypatch):
+    old, *waiting = (submit(client, UNCLEAR) for _ in range(3))
+    db.get(Order, old).received_at = datetime.now(UTC) - timedelta(hours=25)
+    db.commit()
+
+    class Idle(Exception):
+        pass
+
+    def sleep(seconds):
+        raise Idle
+
+    monkeypatch.setattr("inbox_to_order.worker.time.sleep", sleep)
+    with pytest.raises(Idle):
+        run_forever()
+    orders = client.get("/api/orders").json()
+    assert {o["id"]: o["status"] for o in orders} == dict.fromkeys(waiting, "needs_review")
 
 
 def test_static_data(client):

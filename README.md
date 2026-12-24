@@ -113,6 +113,13 @@ The backend tests need a Postgres database named `inbox_to_order_test`, or anoth
 `TEST_DATABASE_URL`, **and they empty it**. They never call the model. CI also checks the migrations,
 the frontend build, and one order going from message to ERP in Docker.
 
+- **Backend:** reading, matching and every check; each endpoint and its limits; the job queue, with its
+  retries and crashes; and that the ERP can't receive an order twice.
+- **Frontend:** every screen, from sending a message to correcting, approving or refusing an order, and
+  what happens when the server is away. The gateway's tests are here too, in `src/gateway.test.ts`.
+
+How well orders are read is measured apart, in the [evaluation](backend/evals/README.md).
+
 ## Documentation
 
 | Document                                | What it covers                                                     |

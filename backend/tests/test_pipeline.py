@@ -88,6 +88,7 @@ def test_clean_order_needs_no_review():
         ("2 cx azeite", line("3 cx bacon", "bacon em manta", 3, "kg"), "line_not_in_source"),
         ("2 fd azeite", line("2 fd azeite", "azeite", 2, "fd"), "unit_not_sold"),
         ("900 cx azeite", line("900 cx azeite", "azeite", 900, "cx"), "large_line"),
+        ("2,5 cx azeite", line("2,5 cx azeite", "azeite", 2.5, "cx"), "quantity_not_whole"),
     ],
 )
 def test_line_flags(text, extracted, flag):
@@ -115,6 +116,12 @@ def test_order_flags():
     assert "date_unclear" in draft("oi", delivery_text="semana que vem").flags
     assert "date_past" in draft("oi", delivery_date=date(2026, 11, 1)).flags
     assert "not_an_order" in draft("oi", is_new_order=False).flags
+    assert "po_not_in_source" in draft("oi", po_number="881").flags
+    assert "po_not_in_source" not in draft("pedido 881", po_number="881").flags
+    assert "no_lines" in draft("oi").flags
+    assert "extractor_doubt" in draft("oi", doubts=["Qual leite?"]).flags
+    twice = [line("2 cx azeite", "azeite", 2, "cx")] * 2
+    assert "duplicate_product" in draft("2 cx azeite\n2 cx azeite", lines=twice).flags
 
 
 def test_message_cannot_approve_itself():
